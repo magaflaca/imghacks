@@ -54,7 +54,7 @@ Cuerpo de `POST /v1/generations`:
 
 | Campo | Tipo | Notas |
 | --- | --- | --- |
-| `prompt` | texto | obligatorio, hasta 2000 caracteres |
+| `prompt` | texto | obligatorio, hasta 30000 caracteres |
 | `model` | texto | por defecto el primero de `/v1/models` |
 | `n` | entero | 1 a 4 en Flow, 1 a 6 en hacks |
 | `aspect` | texto | `1:1`, `3:4`, `4:3`, `9:16`, `16:9` |

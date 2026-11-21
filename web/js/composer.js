@@ -65,6 +65,11 @@ export function createComposer({ models, onSubmit, onFeedback }) {
   };
   let previousModel = savedModel;
   prompt.value = saved.prompt ?? '';
+  const fit = () => {
+    prompt.style.height = 'auto';
+    prompt.style.height = `${prompt.scrollHeight}px`;
+  };
+  requestAnimationFrame(fit);
 
   const current = () => models.find(({ id }) => id === state.model);
 
@@ -199,7 +204,7 @@ export function createComposer({ models, onSubmit, onFeedback }) {
     setAdult(true);
   });
 
-  prompt.addEventListener('input', persist);
+  prompt.addEventListener('input', () => (fit(), persist()));
   prompt.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) form.requestSubmit();
   });

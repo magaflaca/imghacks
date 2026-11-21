@@ -2,7 +2,8 @@ import { badRequest } from './errors.js';
 import { assertSafePrompt } from './guard.js';
 import { sniffFormat } from './images.js';
 
-const MAX_PROMPT = 2000;
+// Techo real: gflow recibe el prompt como argumento y Linux limita cada uno a 128 KB.
+const MAX_PROMPT = 30000;
 const MAX_NEGATIVE = 500;
 const MAX_REFERENCE_BYTES = 8 * 1024 * 1024;
 

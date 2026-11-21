@@ -343,7 +343,9 @@ main {
   display: block;
   width: 100%;
   min-height: 92px;
-  resize: vertical;
+  max-height: 45vh;
+  resize: none;
+  overflow-y: auto;
   border: 0;
   background: var(--bg);
   padding: 12px 14px;
@@ -855,20 +857,27 @@ h2 {
 }
 
 .gallery,
-.api-frame {
+.api-frame,
+.input {
   scrollbar-width: thin;
   scrollbar-color: var(--ink-soft) transparent;
 }
 
 .gallery::-webkit-scrollbar,
-.api-frame::-webkit-scrollbar {
+.api-frame::-webkit-scrollbar,
+.input::-webkit-scrollbar {
   width: 9px;
 }
 
 .gallery::-webkit-scrollbar-thumb,
-.api-frame::-webkit-scrollbar-thumb {
+.api-frame::-webkit-scrollbar-thumb,
+.input::-webkit-scrollbar-thumb {
   background: var(--ink-soft);
   border: 3px solid var(--surface);
+}
+
+.input::-webkit-scrollbar-thumb {
+  border-color: var(--bg);
 }
 
 code,

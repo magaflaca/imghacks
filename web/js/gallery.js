@@ -128,7 +128,7 @@ export function createGallery({ root, empty, clearButton, lightbox, onEvent }) {
     job.images.slice(shown).forEach(({ url }, offset) => {
       const item = { id: idOf(url), src: url, prompt: job.prompt, aspect: job.aspect };
       reveal(tiles[shown - skip + offset], item);
-      library.save({ ...item, url }).catch(() => {});
+      library.save({ ...item, url }).catch((error) => onEvent('unsaved', { error: error.message }));
     });
     if (FINAL.has(job.status)) {
       tiles.slice(job.images.length - skip).forEach((tile) => fail(tile, job.error ?? 'no se pudo generar'));

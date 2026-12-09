@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const EXAMPLE = `curl -X POST ${location.origin}/v1/generations \\
   -H "Authorization: Bearer TU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"nano-banana-2.1","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
+  -d '{"model":"nano-banana-3","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
 
 # editar o combinar imagenes con los modelos Gemini: hasta 4, en base64 o data URL
 #   "images": ["data:image/png;base64,..."]
@@ -84,6 +84,7 @@ const gallery = createGallery({
     if (kind === 'remove') return sound.play('off');
     if (kind === 'edit') return editImage(job);
     if (kind === 'image') return sound.play('image');
+    if (kind === 'unsaved') return mascot.say(`no pude guardarla en este dispositivo: ${job.error}. descargala antes de 30 min.`, 9000);
     if (kind === 'done') return settle('happy', job.error ? 'listo, aunque alguna no salio.' : 'listo. que te parece', 'done');
     if (kind === 'failed') return settle('sad', job.error ?? 'no salio. prueba otra vez.', 'error');
   },

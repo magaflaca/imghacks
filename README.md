@@ -66,7 +66,7 @@ Cuerpo de `POST /v1/generations`:
 ```bash
 curl -X POST https://img.hacks.win/v1/generations \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"model":"nano-banana-2.1","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
+  -d '{"model":"nano-banana-3","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
 
 curl https://img.hacks.win/v1/generations/$ID -H "Authorization: Bearer $KEY"
 ```
@@ -102,3 +102,6 @@ SSH="ssh root@servidor" deploy/deploy.sh           # siguientes
 
 La configuracion vive en `/opt/imghacks/env` (ver `.env.example`). El servicio corre como el usuario `gflow`, que es
 quien tiene la sesion de Google Flow, con un tope de memoria para convivir con el resto del servidor.
+
+Los modelos de Flow se leen al arrancar de los alias que acepta el `gflow` instalado. Tras actualizarlo
+(`sudo -u gflow uv tool install gflow-cli@latest`) basta con `systemctl restart imghacks` para que aparezcan los nuevos.

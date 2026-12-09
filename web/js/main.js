@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const EXAMPLE = `curl -X POST ${location.origin}/v1/generations \\
   -H "Authorization: Bearer TU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"nano-banana-pro","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
+  -d '{"model":"nano-banana-2.1","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
 
 # editar o combinar imagenes con los modelos Gemini: hasta 4, en base64 o data URL
 #   "images": ["data:image/png;base64,..."]

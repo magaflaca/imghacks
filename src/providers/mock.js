@@ -45,7 +45,7 @@ export function createMockProvider() {
     queue,
     models: [
       { ...base, id: 'nano-banana-2.1', name: 'Nano Banana 2.1', description: 'Gemini rapido y equilibrado', maxImages: 4, adult: false },
-      { ...base, id: 'nano-banana-pro', name: 'Nano Banana Pro', description: 'Gemini de maxima calidad', maxImages: 4, adult: false },
+      { ...base, id: 'nano-banana-3', name: 'Nano Banana 3', description: 'Gemini de maxima calidad', maxImages: 4, adult: false },
       {
         ...base,
         id: 'hacks',

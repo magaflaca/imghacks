@@ -2,7 +2,7 @@
 
 API asincrona de generacion de imagenes con pagina publica. Dos motores detras de una misma interfaz:
 
-- **Flow**: los modelos Gemini de Google Flow (`nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2-lite`) a traves de `gflow-cli`.
+- **Flow**: los modelos Gemini de Google Flow (`nano-banana-2.1`, `nano-banana-3`, `nano-banana-2-lite`; `nano-banana-pro`, retirado por Google, se sigue aceptando y va a su sucesor) a traves de `gflow-cli`.
 - **Hacks**: Perchance, sin filtros y apto para +18, con un pool de navegadores y rotacion de proxies.
 
 Produccion: https://img.hacks.win
@@ -66,7 +66,7 @@ Cuerpo de `POST /v1/generations`:
 ```bash
 curl -X POST https://img.hacks.win/v1/generations \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"model":"nano-banana-pro","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
+  -d '{"model":"nano-banana-2.1","prompt":"un faro al atardecer","n":2,"aspect":"16:9"}'
 
 curl https://img.hacks.win/v1/generations/$ID -H "Authorization: Bearer $KEY"
 ```

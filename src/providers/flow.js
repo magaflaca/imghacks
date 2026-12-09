@@ -9,9 +9,18 @@ const IMAGE_FILE = /\.(png|jpe?g|webp)$/i;
 
 const CATALOG = [
   { id: 'nano-banana-2.1', alias: 'nano2', name: 'Nano Banana 2.1', description: 'Gemini rapido y equilibrado', maxReferences: 4 },
-  { id: 'nano-banana-pro', alias: 'nano-pro', name: 'Nano Banana Pro', description: 'Gemini de maxima calidad y texto nitido', maxReferences: 4 },
+  { id: 'nano-banana-3', alias: 'nano3', name: 'Nano Banana 3', description: 'Gemini de maxima calidad y precision', maxReferences: 3, optional: true },
   { id: 'nano-banana-2-lite', alias: 'nano2-lite', name: 'Nano Banana 2 Lite', description: 'Gemini ligero, el mas veloz', maxReferences: 3 },
 ];
+
+// Ids retirados por Google que la API sigue aceptando: van al primer sucesor disponible.
+const RETIRED = { 'nano-banana-pro': ['nano-banana-3', 'nano-banana-2.1'] };
+
+async function supportedAliases(bin) {
+  const { output } = await runCli(bin, ['image', 't2i', '--help'], 30_000).catch(() => ({ output: '' }));
+  const list = output.replace(/\s+/g, '').match(/--model\[([^\]]+)\]/)?.[1];
+  return list ? new Set(list.split('|')) : null;
+}
 
 const lastProblem = (output) => {
   const lines = output.split('\n').reverse();
@@ -55,7 +64,24 @@ export function createFlowProvider({ bin, concurrency, timeoutMs }) {
   const provider = {
     id: 'flow',
     queue,
-    models: CATALOG.map((model) => ({ ...model, aspects: ASPECTS, maxImages: 4, adult: false, styles: [] })),
+    models: [],
+    aliases: {},
+
+    async start() {
+      const supported = await supportedAliases(bin);
+      provider.models = CATALOG.filter(({ alias, optional }) => (supported ? supported.has(alias) : !optional)).map((model) => ({
+        ...model,
+        aspects: ASPECTS,
+        maxImages: 4,
+        adult: false,
+        styles: [],
+      }));
+      const available = new Set(provider.models.map(({ id }) => id));
+      for (const [retired, successors] of Object.entries(RETIRED)) {
+        const successor = successors.find((id) => available.has(id));
+        if (successor) provider.aliases[retired] = successor;
+      }
+    },
 
     generate: ({ model, prompt, n, aspect, references }, hooks) =>
       queue.run(async () => {

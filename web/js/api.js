@@ -1,3 +1,5 @@
+import { mishap } from './mishaps.js';
+
 const BASE = '/web';
 
 async function request(path, options) {
@@ -19,5 +21,8 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     }),
-  job: (id) => request(`/generations/${id}`),
+  job: async (id) => {
+    const job = await request(`/generations/${id}`);
+    return job.error ? { ...job, error: mishap(job.error) } : job;
+  },
 };

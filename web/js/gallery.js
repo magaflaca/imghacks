@@ -131,7 +131,7 @@ export function createGallery({ root, empty, clearButton, lightbox, onEvent }) {
       library.save({ ...item, url }).catch((error) => onEvent('unsaved', { error: error.message }));
     });
     if (FINAL.has(job.status)) {
-      tiles.slice(job.images.length - skip).forEach((tile) => fail(tile, job.error ?? 'no se pudo generar'));
+      tiles.slice(job.images.length - skip).forEach((tile) => fail(tile, job.error ?? 'esta se perdio por el camino.'));
     }
     return job.images.length;
   }
@@ -151,7 +151,7 @@ export function createGallery({ root, empty, clearButton, lightbox, onEvent }) {
         job = await api.job(job.id);
       } catch (error) {
         if (error.status !== 404) continue;
-        job = { ...job, status: 'failed', error: 'la generacion expiro' };
+        job = { ...job, status: 'failed', error: 'la magia se disipo. prueba otra vez.' };
       }
       const before = shown;
       shown = paint(tiles, job, shown, skip);

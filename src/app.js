@@ -15,7 +15,7 @@ export async function buildApp(config) {
   const app = Fastify({ logger: { level: 'info' }, disableRequestLogging: true, bodyLimit: 48 * 1024 * 1024 });
 
   const images = new ImageStore({ dir: config.paths.images, ttlMs: config.imageTtlMs, publicUrl: config.publicUrl });
-  const jobs = new JobStore({ ttlMs: config.jobTtlMs, images });
+  const jobs = new JobStore({ ttlMs: config.jobTtlMs, images, log: app.log });
   const keys = new KeyStore(config.paths.keys);
   const registry = createRegistry(config, app.log);
   const context = { registry, jobs, images };

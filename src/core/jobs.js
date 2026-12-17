@@ -5,9 +5,10 @@ const ACTIVE = new Set(['queued', 'running']);
 export class JobStore {
   #jobs = new Map();
 
-  constructor({ ttlMs, images }) {
+  constructor({ ttlMs, images, log }) {
     this.ttlMs = ttlMs;
     this.images = images;
+    this.log = log;
     setInterval(() => this.#sweep(), 60_000).unref();
   }
 
@@ -52,6 +53,7 @@ export class JobStore {
       await model.provider.generate({ ...job.params, model }, hooks);
     } catch (err) {
       job.error = err.message;
+      this.log.warn({ job: job.id, model: job.model, reason: err.message }, 'generacion fallida');
     }
     job.params.references = [];
     const produced = job.images.length > 0;

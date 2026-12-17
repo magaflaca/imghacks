@@ -17,10 +17,20 @@ const CATALOG = [
 const RETIRED = { 'nano-banana-pro': ['nano-banana-3', 'nano-banana-2.1'] };
 
 async function supportedAliases(bin) {
-  const { output } = await runCli(bin, ['image', 't2i', '--help'], 30_000).catch(() => ({ output: '' }));
-  const list = output.replace(/\s+/g, '').match(/--model\[([^\]]+)\]/)?.[1];
+  const { stdout } = await runCli(bin, ['image', 't2i', '--help'], 30_000).catch(() => ({ stdout: '' }));
+  const list = stdout.replace(/\s+/g, '').match(/--model\[([^\]]+)\]/)?.[1];
   return list ? new Set(list.split('|')) : null;
 }
+
+const PROJECT_GONE = /project-not-found|reason=project/i;
+
+const parseReport = (stdout) => {
+  try {
+    return JSON.parse(stdout.slice(stdout.indexOf('{')));
+  } catch {
+    return {};
+  }
+};
 
 const lastProblem = (output) => {
   const lines = output.split('\n').reverse();
@@ -40,12 +50,14 @@ function runCli(bin, args, timeoutMs) {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, GFLOW_CLI_UPDATE_CHECK: '0', GFLOW_CLI_LEASE_WAIT_SECONDS: '300' },
     });
-    let output = '';
-    const collect = (chunk) => {
-      output = (output + chunk).slice(-20_000);
-    };
-    child.stdout.on('data', collect);
-    child.stderr.on('data', collect);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => {
+      stderr = (stderr + chunk).slice(-20_000);
+    });
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     child.on('error', (err) => {
       clearTimeout(timer);
@@ -53,7 +65,7 @@ function runCli(bin, args, timeoutMs) {
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ code, output });
+      resolve({ code, stdout, stderr });
     });
   });
 }
@@ -75,6 +87,7 @@ export function createFlowProvider({ bin, concurrency, timeoutMs }) {
         maxImages: 4,
         adult: false,
         styles: [],
+        projects: true,
       }));
       const available = new Set(provider.models.map(({ id }) => id));
       for (const [retired, successors] of Object.entries(RETIRED)) {
@@ -83,7 +96,7 @@ export function createFlowProvider({ bin, concurrency, timeoutMs }) {
       }
     },
 
-    generate: ({ model, prompt, n, aspect, references }, hooks) =>
+    generate: ({ model, prompt, n, aspect, references, workspace }, hooks) =>
       queue.run(async () => {
         hooks.onStart();
         const workDir = await mkdtemp(path.join(os.tmpdir(), 'imghacks-flow-'));
@@ -98,11 +111,28 @@ export function createFlowProvider({ bin, concurrency, timeoutMs }) {
             }),
           );
           const mode = references.length ? 'i2i' : 't2i';
-          const args = ['image', mode, ...refArgs.flat(), '--model', model.alias, '--aspect', aspect, '-n', String(n), '--out', outDir, '--', prompt];
-          const { code, output } = await runCli(bin, args, timeoutMs);
+          const run = async (project) => {
+            const target = project ? ['--project', project] : workspace?.name ? [`--project-name=${workspace.name}`] : [];
+            const args = ['image', mode, ...refArgs.flat(), '--model', model.alias, '--aspect', aspect, '-n', String(n), ...target];
+            const result = await runCli(bin, [...args, '--json', '--out', outDir, '--', prompt], timeoutMs);
+            const report = parseReport(result.stdout);
+            return { report, problem: report.error?.detail ?? lastProblem(result.stderr) ?? `Flow termino sin imagenes (codigo ${result.code})` };
+          };
+
+          let current = workspace?.current();
+          let { report, problem } = await run(current);
+          if (current && report.error && PROJECT_GONE.test(problem)) {
+            workspace.forget(current);
+            if (!workspace.replaceable) throw new Error('Ese proyecto ya no existe en Flow; genera sin "project" para crear otro');
+            current = undefined;
+            ({ report, problem } = await run());
+          }
+          const project = report.project_id ?? current;
+          if (project) hooks.onProject(project);
+
           const files = (await readdir(outDir, { recursive: true })).filter((file) => IMAGE_FILE.test(file)).sort();
           for (const file of files) await hooks.onImage(await readFile(path.join(outDir, file)));
-          if (!files.length) throw new Error(lastProblem(output) ?? `Flow termino sin imagenes (codigo ${code})`);
+          if (!files.length) throw new Error(problem);
         } finally {
           await rm(workDir, { recursive: true, force: true });
         }

@@ -20,6 +20,7 @@ export const config = {
     images: path.join(dataDir, 'images'),
     profiles: path.join(dataDir, 'profiles'),
     keys: path.join(dataDir, 'keys.json'),
+    projects: path.join(dataDir, 'projects.json'),
     web: path.resolve(projectDir, env.WEB_DIR ?? 'web'),
   },
 

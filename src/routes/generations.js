@@ -4,6 +4,7 @@ import { presentJob } from '../core/jobs.js';
 
 export const submitGeneration = ({ registry, jobs }, policy, request, body = request.body) => {
   const spec = parseGeneration(body, registry);
+  spec.params.workspace = policy.workspace(request, body, spec.model);
   policy.admit(request, spec);
   return jobs.create({ ...spec, owner: request.owner });
 };

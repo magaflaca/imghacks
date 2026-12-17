@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 import { createQueue } from '../core/queue.js';
 
@@ -44,8 +45,8 @@ export function createMockProvider() {
     id: 'mock',
     queue,
     models: [
-      { ...base, id: 'nano-banana-2.1', name: 'Nano Banana 2.1', description: 'Gemini rapido y equilibrado', maxImages: 4, adult: false },
-      { ...base, id: 'nano-banana-3', name: 'Nano Banana 3', description: 'Gemini de maxima calidad', maxImages: 4, adult: false },
+      { ...base, id: 'nano-banana-2.1', name: 'Nano Banana 2.1', description: 'Gemini rapido y equilibrado', maxImages: 4, adult: false, projects: true },
+      { ...base, id: 'nano-banana-3', name: 'Nano Banana 3', description: 'Gemini de maxima calidad', maxImages: 4, adult: false, projects: true },
       {
         ...base,
         id: 'hacks',
@@ -61,7 +62,8 @@ export function createMockProvider() {
         ],
       },
     ],
-    async generate({ prompt, n, aspect }, hooks) {
+    async generate({ model, prompt, n, aspect, workspace }, hooks) {
+      if (model.projects) hooks.onProject(workspace?.current() ?? randomUUID());
       await Promise.all(
         Array.from({ length: n }, () =>
           queue.run(async () => {

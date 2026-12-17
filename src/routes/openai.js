@@ -30,6 +30,6 @@ export const openaiRoutes = (context, policy) => async (app) => {
           : { url },
       ),
     );
-    return { created: Math.floor(job.createdAt / 1000), data };
+    return { created: Math.floor(job.createdAt / 1000), project: job.project, data };
   });
 };

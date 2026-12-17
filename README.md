@@ -60,6 +60,8 @@ Cuerpo de `POST /v1/generations`:
 | `aspect` | texto | `1:1`, `3:4`, `4:3`, `9:16`, `16:9` |
 | `style` | texto | solo hacks: `none`, `photo`, `90s-photo`, `80s-photo`, `anime`, `painting`, `pixel-art`, `cinematic` |
 | `images` | lista | solo Gemini: hasta 4 imagenes (3 en lite) en base64 o data URL, PNG/JPEG/WebP de 8 MB como maximo. Con ellas el modelo edita o combina segun el prompt |
+| `project` | texto | solo Gemini: id de proyecto devuelto por otra generacion, para generar en el mismo |
+| `project_name` | texto | solo Gemini: nombre del proyecto nuevo, hasta 80 caracteres. No se combina con `project` |
 | `negative` | texto | solo hacks |
 | `nsfw` | booleano | fuerza el modelo hacks |
 
@@ -70,6 +72,21 @@ curl -X POST https://img.hacks.win/v1/generations \
 
 curl https://img.hacks.win/v1/generations/$ID -H "Authorization: Bearer $KEY"
 ```
+
+## Proyectos
+
+Sin `project`, cada generacion Gemini crea un proyecto en Flow. El trabajo devuelve su id en `project` (`null` hasta
+que termina) y puede mandarse en las siguientes. Un proyecto solo ordena: el modelo no recuerda las imagenes anteriores.
+
+Cada API key solo puede usar los proyectos que creo. Para darle uno hecho a mano en Flow:
+
+```bash
+npm run projects -- assign id-del-proyecto nombre-del-cliente
+npm run projects -- list
+```
+
+En la web, cada navegador guarda un id al azar y todas sus generaciones Gemini van a un mismo proyecto (`web xxxxxxxx`).
+El registro vive en `data/projects.json`.
 
 ## API keys
 

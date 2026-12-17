@@ -7,6 +7,7 @@ import { icon, mountIcons, spriteCanvas } from './pixels.js';
 import { startScene } from './scene.js';
 import { sound } from './sound.js';
 import { BUG_FRAMES, BUG_PALETTE } from './sprites.js';
+import { store } from './store.js';
 import { theme } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,9 @@ const EXAMPLE = `curl -X POST ${location.origin}/v1/generations \\
 
 # editar o combinar imagenes con los modelos Gemini: hasta 4, en base64 o data URL
 #   "images": ["data:image/png;base64,..."]
+
+# la respuesta trae "project": mandalo en otra peticion para seguir en el mismo proyecto
+#   "project": "ID_DEL_PROYECTO"
 
 curl ${location.origin}/v1/generations/ID \\
   -H "Authorization: Bearer TU_API_KEY"`;
@@ -122,11 +126,15 @@ const FEEDBACK = {
   },
 };
 
+// Agrupa las generaciones de este navegador en un mismo proyecto.
+const visitor = store.get('visitor') ?? crypto.randomUUID();
+store.set('visitor', visitor);
+
 async function submit(payload) {
   const button = $('submit');
   button.disabled = true;
   try {
-    const job = await api.generate(payload);
+    const job = await api.generate({ ...payload, visitor });
     active++;
     sound.play('start');
     mascot.setMood('working');

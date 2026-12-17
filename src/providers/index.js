@@ -20,7 +20,7 @@ export function createRegistry(config, log) {
     get: (id) => models.get(id) ?? models.get(aliases.get(id)),
     adultModel: () => [...models.values()].find((model) => model.adult),
     list: () =>
-      [...models.values()].map(({ id, name, description, aspects, maxImages, maxReferences, adult, styles, provider }) => ({
+      [...models.values()].map(({ id, name, description, aspects, maxImages, maxReferences, adult, styles, projects, provider }) => ({
         id,
         name,
         description,
@@ -29,6 +29,7 @@ export function createRegistry(config, log) {
         max_references: maxReferences,
         adult,
         styles,
+        projects: Boolean(projects),
         queue: provider.queue.pending + provider.queue.active,
       })),
     async start() {

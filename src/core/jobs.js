@@ -19,6 +19,7 @@ export class JobStore {
       model: model.id,
       params,
       references: params.references.length,
+      project: null,
       status: 'queued',
       images: [],
       error: null,
@@ -44,6 +45,10 @@ export class JobStore {
     const hooks = {
       onStart: () => {
         job.status = 'running';
+      },
+      onProject: (id) => {
+        job.project = id;
+        job.params.workspace?.remember(id);
       },
       onImage: async (buffer) => {
         job.images.push(await this.images.save(buffer));
@@ -77,6 +82,7 @@ export const presentJob = (job) => ({
   n: job.params.n,
   aspect: job.params.aspect,
   references: job.references,
+  project: job.project,
   images: job.images.map(({ url, mime, expiresAt }) => ({ url, mime, expires_at: expiresAt })),
   error: job.error,
   created_at: job.createdAt,

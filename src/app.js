@@ -4,6 +4,7 @@ import { HttpError } from './core/errors.js';
 import { ImageStore } from './core/images.js';
 import { JobStore } from './core/jobs.js';
 import { KeyStore } from './core/keys.js';
+import { ProjectStore } from './core/projects.js';
 import { createRegistry } from './providers/index.js';
 import { generationRoutes } from './routes/generations.js';
 import { openaiRoutes } from './routes/openai.js';
@@ -17,6 +18,7 @@ export async function buildApp(config) {
   const images = new ImageStore({ dir: config.paths.images, ttlMs: config.imageTtlMs, publicUrl: config.publicUrl });
   const jobs = new JobStore({ ttlMs: config.jobTtlMs, images, log: app.log });
   const keys = new KeyStore(config.paths.keys);
+  const projects = new ProjectStore(config.paths.projects);
   const registry = createRegistry(config, app.log);
   const context = { registry, jobs, images };
 
@@ -32,8 +34,8 @@ export async function buildApp(config) {
     reply.code(status).send({ error: { code: error.code ?? 'error', message } });
   });
 
-  const api = apiPolicy({ keys, jobs, limits: config.limits.api });
-  const web = webPolicy({ jobs, limits: config.limits.web });
+  const api = apiPolicy({ keys, jobs, projects, limits: config.limits.api });
+  const web = webPolicy({ jobs, projects, limits: config.limits.web });
 
   app.register(generationRoutes(context, api), { prefix: '/v1' });
   app.register(openaiRoutes(context, api), { prefix: '/v1' });

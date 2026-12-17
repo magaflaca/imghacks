@@ -1,10 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { launch } from 'puppeteer-core';
 
 const GENERATOR_PAGE = 'https://perchance.org/ai-text-to-image-generator';
-const IMAGE_ORIGIN = 'https://image-generation.perchance.org';
-const CHANNEL = 'ai-text-to-image-generator';
 const GENERATOR_FRAME = /^https:\/\/[0-9a-f]{16,}\.perchance\.org\//;
 const RECOVERABLE = /context was destroyed|navigation|detached/i;
 
@@ -25,8 +22,7 @@ function findBrowser(preferred) {
 }
 
 // Perchance solo entrega imagenes a un navegador real que haya pasado su Turnstile:
-// se carga la pagina oficial y se inyecta el iframe de generacion dentro de su propio
-// frame, capturando el resultado por postMessage.
+// se carga la pagina oficial y se genera con el plugin que ella misma usa.
 export class PerchanceClient {
   #browser = null;
   #page = null;
@@ -84,22 +80,11 @@ export class PerchanceClient {
   async generate({ prompt, negativePrompt, resolution, guidance = 7, timeoutMs }) {
     await this.start();
     // seed debe ser el NUMERO -1: como string el backend lo fija en 0 y repite la imagen.
-    const request = {
-      saveChannel: CHANNEL,
-      prompt,
-      seed: -1,
-      resolution,
-      guidanceScale: Number(guidance),
-      defaultGuidanceScale: 7,
-      negativePrompt,
-      requestId: randomUUID(),
-      iframeId: `wrap-${randomUUID()}`,
-      hideGalleryButtons: true,
-    };
+    const request = { prompt, negativePrompt, resolution, guidanceScale: Number(guidance), seed: -1, hideGalleryButtons: true };
 
     for (let attempt = 1; ; attempt++) {
       try {
-        const dataUrl = await this.#runEmbed(request, timeoutMs);
+        const dataUrl = await this.#runPlugin(request, timeoutMs);
         return Buffer.from(dataUrl.split(',')[1], 'base64');
       } catch (err) {
         if (attempt >= 3 || !RECOVERABLE.test(String(err))) throw err;
@@ -107,31 +92,27 @@ export class PerchanceClient {
     }
   }
 
-  async #runEmbed(request, timeoutMs) {
+  // Se usa el text-to-image-plugin de la propia pagina: el embed ya no genera solo, pide a la
+  // pagina que codifique el prompt con codigo de Perchance que el plugin instala al llamarlo.
+  async #runPlugin(request, timeoutMs) {
     const frame = await this.#generatorFrame();
     return frame.evaluate(
-      ({ request, origin, timeoutMs }) =>
-        new Promise((resolve, reject) => {
-          const iframe = document.createElement('iframe');
-          iframe.src = `${origin}/embed#${encodeURIComponent(JSON.stringify(request))}`;
-          iframe.style.cssText = 'position:fixed;top:0;left:0;width:512px;height:600px;border:0;z-index:99999;background:white;';
-          const cleanup = () => {
-            window.removeEventListener('message', onMessage);
-            iframe.remove();
-          };
-          const onMessage = ({ origin: from, data }) => {
-            if (from !== origin || data?.type !== 'finished' || !data.dataUrl) return;
-            cleanup();
-            resolve(data.dataUrl);
-          };
-          window.addEventListener('message', onMessage);
-          document.body.appendChild(iframe);
-          setTimeout(() => {
-            cleanup();
-            reject(new Error('Perchance no entrego la imagen a tiempo'));
-          }, timeoutMs);
-        }),
-      { request, origin: IMAGE_ORIGIN, timeoutMs },
+      async ({ request, timeoutMs }) => {
+        const plugin = Object.entries(window).find(([name]) => /^___textToImagePlugin\d+$/.test(name))?.[1];
+        if (typeof plugin !== 'function') throw new Error('Perchance cambio su pagina: no se encontro su plugin de imagenes');
+        let timer;
+        const expired = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Perchance no entrego la imagen a tiempo')), timeoutMs);
+        });
+        try {
+          const result = String(await Promise.race([plugin(request), expired]));
+          if (!result.startsWith('data:image/')) throw new Error(`Perchance no devolvio una imagen: ${result.slice(0, 120)}`);
+          return result;
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+      { request, timeoutMs },
     );
   }
 

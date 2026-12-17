@@ -59,7 +59,8 @@ export class ProxyPool {
     this.#leased.delete(url);
     if (!this.#entries.has(url)) return;
     const fails = ok ? 0 : this.#entries.get(url) + 1;
-    if (fails >= this.maxFails) this.#entries.delete(url);
+    // La conexion directa no se expulsa: sus fallos suelen ser de Perchance, no de la IP.
+    if (fails >= this.maxFails && url !== DIRECT) this.#entries.delete(url);
     else this.#entries.set(url, fails);
   }
 
